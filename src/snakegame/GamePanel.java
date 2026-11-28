@@ -6,10 +6,13 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
+import java.awt.Point;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
+import java.util.ArrayList;
+import java.util.Random;
 
 public class GamePanel extends JPanel implements ActionListener, KeyListener {
     public static final int CELL_SIZE = 25;
@@ -20,7 +23,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     private static final int NORMAL_DELAY = 120;
 
     private Snake snake;
+    private Food food;
     private Timer timer;
+    private Random random = new Random();
 
     private int score = 0;
     private boolean gameOver = false;
@@ -32,8 +37,23 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         addKeyListener(this);
 
         snake = new Snake(COLUMNS / 2, ROWS / 2);
+        spawnFood();
         timer = new Timer(NORMAL_DELAY, this);
         timer.start();
+    }
+
+    private void spawnFood() {
+        int x;
+        int y;
+        do {
+            x = random.nextInt(COLUMNS);
+            y = random.nextInt(ROWS);
+        } while (snake.isOn(x, y));
+        food = new NormalFood(x, y);
+    }
+
+    public void addScore(int points) {
+        score = score + points;
     }
 
     @Override
@@ -48,8 +68,16 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         }
         snake.move();
 
+        Point head = snake.getHead();
         if (snake.isOutside(COLUMNS, ROWS) || snake.hitsItself()) {
             gameOver = true;
+            return;
+        }
+
+        if (food.isAt(head)) {
+            snake.grow();
+            food.applyEffect(this);
+            spawnFood();
         }
     }
 
@@ -87,7 +115,12 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         g.clipRect(0, 0, COLUMNS * CELL_SIZE, ROWS * CELL_SIZE);
         drawGrid(g);
 
-        snake.draw(g);
+        ArrayList<IDrawable> things = new ArrayList<>();
+        things.add(food);
+        things.add(snake);
+        for (IDrawable thing : things) {
+            thing.draw(g);
+        }
 
         if (gameOver) {
             drawMessage(g, "GAME OVER", 180, "Score: " + score, 265);
