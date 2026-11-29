@@ -27,7 +27,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     private Timer timer;
     private Random random = new Random();
 
-    private int score = 0;
+    private int score;
+    private boolean started = false;
     private boolean gameOver = false;
 
     public GamePanel() {
@@ -36,10 +37,24 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         setFocusable(true);
         addKeyListener(this);
 
-        snake = new Snake(COLUMNS / 2, ROWS / 2);
-        spawnFood();
         timer = new Timer(NORMAL_DELAY, this);
+    }
+
+    private void resetGame() {
+        snake = new Snake(COLUMNS / 2, ROWS / 2);
+        score = 0;
+        gameOver = false;
+        spawnFood();
+    }
+
+    public void startGame() {
+        resetGame();
+        started = true;
         timer.start();
+    }
+
+    private void endGame() {
+        gameOver = true;
     }
 
     private void spawnFood() {
@@ -63,14 +78,14 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     }
 
     public void updateGame() {
-        if (gameOver) {
+        if (!started || gameOver) {
             return;
         }
         snake.move();
 
         Point head = snake.getHead();
         if (snake.isOutside(COLUMNS, ROWS) || snake.hitsItself()) {
-            gameOver = true;
+            endGame();
             return;
         }
 
@@ -85,7 +100,11 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     public void keyPressed(KeyEvent e) {
         int key = e.getKeyCode();
 
-        if (!gameOver) {
+        if (key == KeyEvent.VK_SPACE) {
+            if (!started || gameOver) {
+                startGame();
+            }
+        } else if (started && !gameOver) {
             if (key == KeyEvent.VK_UP) {
                 snake.changeDirection(0, -1);
             } else if (key == KeyEvent.VK_DOWN) {
@@ -96,6 +115,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
                 snake.changeDirection(1, 0);
             }
         }
+        repaint();
     }
 
     @Override
@@ -115,15 +135,20 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         g.clipRect(0, 0, COLUMNS * CELL_SIZE, ROWS * CELL_SIZE);
         drawGrid(g);
 
-        ArrayList<IDrawable> things = new ArrayList<>();
-        things.add(food);
-        things.add(snake);
-        for (IDrawable thing : things) {
-            thing.draw(g);
-        }
+        if (!started) {
+            drawMessage(g, "BORA'S SNAKE GAME", 85, "Press SPACE to start", 220);
+            drawLegend(g);
+        } else {
+            ArrayList<IDrawable> things = new ArrayList<>();
+            things.add(food);
+            things.add(snake);
+            for (IDrawable thing : things) {
+                thing.draw(g);
+            }
 
-        if (gameOver) {
-            drawMessage(g, "GAME OVER", 180, "Score: " + score, 265);
+            if (gameOver) {
+                drawMessage(g, "GAME OVER", 180, "Score: " + score + "   -   Press SPACE to play again", 145);
+            }
         }
 
         g.translate(0, -BAR_HEIGHT);
@@ -157,5 +182,13 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
 
         g.setFont(new Font("Arial", Font.PLAIN, 16));
         g.drawString(text, textX, 315);
+    }
+
+    private void drawLegend(Graphics g) {
+        g.setFont(new Font("Arial", Font.PLAIN, 14));
+        g.setColor(Color.RED);
+        g.drawString("Red: +1 point", 100, 400);
+        g.setColor(Color.WHITE);
+        g.drawString("Arrow keys: move", 100, 435);
     }
 }
