@@ -26,8 +26,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     private Food food;
     private Timer timer;
     private Random random = new Random();
+    private HighScoreManager highScoreManager = new HighScoreManager("highscore.txt");
 
     private int score;
+    private int highScore;
     private boolean started = false;
     private boolean gameOver = false;
 
@@ -37,6 +39,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         setFocusable(true);
         addKeyListener(this);
 
+        highScore = highScoreManager.loadHighScore();
         timer = new Timer(NORMAL_DELAY, this);
     }
 
@@ -55,6 +58,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
 
     private void endGame() {
         gameOver = true;
+        if (score > highScore) {
+            highScore = score;
+            highScoreManager.saveHighScore(highScore);
+        }
     }
 
     private void spawnFood() {
@@ -136,7 +143,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         drawGrid(g);
 
         if (!started) {
-            drawMessage(g, "BORA'S SNAKE GAME", 85, "Press SPACE to start", 220);
+            drawMessage(g, "BORA'S SNAKE GAME", 85, "Press SPACE to start     Best: " + highScore, 180);
             drawLegend(g);
         } else {
             ArrayList<IDrawable> things = new ArrayList<>();
@@ -147,7 +154,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             }
 
             if (gameOver) {
-                drawMessage(g, "GAME OVER", 180, "Score: " + score + "   -   Press SPACE to play again", 145);
+                drawMessage(g, "GAME OVER", 180, "Score: " + score + "   Best: " + highScore
+                        + "   -   Press SPACE to play again", 110);
             }
         }
 
