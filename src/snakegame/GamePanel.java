@@ -23,6 +23,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     private static final int NORMAL_DELAY = 120;
     private static final int FAST_DELAY = 60;      // twice as fast
     private static final long SPEED_TIME = 2000;   // 2 seconds
+    private static final long EFFECT_TIME = 5000;  // 5 seconds
 
     private Snake snake;
     private Food food;
@@ -37,6 +38,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
 
     private boolean speedBoostActive = false;
     private long speedBoostEndTime;
+    private boolean doubleScoreActive = false;
+    private long doubleScoreEndTime;
 
     public GamePanel() {
         setPreferredSize(new Dimension(COLUMNS * CELL_SIZE, ROWS * CELL_SIZE + BAR_HEIGHT));
@@ -53,6 +56,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         score = 0;
         gameOver = false;
         speedBoostActive = false;
+        doubleScoreActive = false;
         timer.setDelay(NORMAL_DELAY);
         spawnFood();
     }
@@ -79,15 +83,20 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             y = random.nextInt(ROWS);
         } while (snake.isOn(x, y));
 
-        int chance = random.nextInt(4); // 0 to 3
-        if (chance == 0) {
-            food = new SpeedFood(x, y);  // 25%
+        int chance = random.nextInt(10); // 0 to 9
+        if (chance < 6) {
+            food = new NormalFood(x, y);      // 60%
+        } else if (chance < 8) {
+            food = new SpeedFood(x, y);       // 20%
         } else {
-            food = new NormalFood(x, y); // 75%
+            food = new DoubleScoreFood(x, y); // 20%
         }
     }
 
     public void addScore(int points) {
+        if (doubleScoreActive) {
+            points = points * 2;
+        }
         score = score + points;
     }
 
@@ -95,6 +104,11 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         speedBoostActive = true;
         speedBoostEndTime = System.currentTimeMillis() + SPEED_TIME;
         timer.setDelay(FAST_DELAY);
+    }
+
+    public void activateDoubleScore() {
+        doubleScoreActive = true;
+        doubleScoreEndTime = System.currentTimeMillis() + EFFECT_TIME;
     }
 
     @Override
@@ -133,6 +147,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         if (speedBoostActive && now >= speedBoostEndTime) {
             speedBoostActive = false;
             timer.setDelay(NORMAL_DELAY);
+        }
+        if (doubleScoreActive && now >= doubleScoreEndTime) {
+            doubleScoreActive = false;
         }
     }
 
@@ -221,6 +238,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             g.setColor(Color.CYAN);
             g.drawString("FAST " + ((speedBoostEndTime - now) / 1000 + 1) + "s", 225, 26);
         }
+        if (doubleScoreActive) {
+            g.setColor(Color.YELLOW);
+            g.drawString("x2 " + ((doubleScoreEndTime - now) / 1000 + 1) + "s", 300, 26);
+        }
     }
 
     private void drawMessage(Graphics g, String title, int titleX, String text, int textX) {
@@ -241,7 +262,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         g.drawString("Red: +1 point", 100, 400);
         g.setColor(Color.CYAN);
         g.drawString("Cyan: +1 point, 2x speed for 2 seconds", 100, 425);
+        g.setColor(Color.YELLOW);
+        g.drawString("Yellow: +1 point, 2x points for 5 seconds", 100, 450);
         g.setColor(Color.WHITE);
-        g.drawString("Arrow keys: move", 100, 460);
+        g.drawString("Arrow keys: move", 100, 485);
     }
 }
