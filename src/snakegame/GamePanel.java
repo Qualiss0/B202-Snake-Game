@@ -26,13 +26,15 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     private static final long EFFECT_TIME = 5000;  // 5 seconds
 
     private Snake snake;
-    private Food food;
+    private Food normalFood;
+    private SpecialFood specialFood;
     private Timer timer;
     private Random random = new Random();
     private HighScoreManager highScoreManager = new HighScoreManager("highscore.txt");
 
     private int score;
     private int highScore;
+    private int specialCount;
     private boolean started = false;
     private boolean gameOver = false;
 
@@ -54,11 +56,16 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     private void resetGame() {
         snake = new Snake(COLUMNS / 2, ROWS / 2);
         score = 0;
+        specialCount = 0;
         gameOver = false;
         speedBoostActive = false;
         doubleScoreActive = false;
         timer.setDelay(NORMAL_DELAY);
-        spawnFood();
+
+        normalFood = null;
+        specialFood = null;
+        normalFood = createNormalFood();
+        specialFood = createSpecialFood();
     }
 
     public void startGame() {
@@ -75,21 +82,44 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         }
     }
 
-    private void spawnFood() {
+    private boolean isFree(int x, int y) {
+        if (snake.isOn(x, y)) {
+            return false;
+        }
+        if (normalFood != null && normalFood.isAt(x, y)) {
+            return false;
+        }
+        if (specialFood != null && specialFood.isAt(x, y)) {
+            return false;
+        }
+        return true;
+    }
+
+    private Point randomFreeCell() {
         int x;
         int y;
         do {
             x = random.nextInt(COLUMNS);
             y = random.nextInt(ROWS);
-        } while (snake.isOn(x, y));
+        } while (!isFree(x, y));
+        return new Point(x, y);
+    }
 
-        int chance = random.nextInt(10); // 0 to 9
-        if (chance < 6) {
-            food = new NormalFood(x, y);      // 60%
-        } else if (chance < 8) {
-            food = new SpeedFood(x, y);       // 20%
+    private Food createNormalFood() {
+        Point cell = randomFreeCell();
+        return new NormalFood(cell.x, cell.y);
+    }
+
+    // Speed -> x2
+    private SpecialFood createSpecialFood() {
+        Point cell = randomFreeCell();
+        int type = specialCount % 2;
+        specialCount++;
+
+        if (type == 0) {
+            return new SpeedFood(cell.x, cell.y);
         } else {
-            food = new DoubleScoreFood(x, y); // 20%
+            return new DoubleScoreFood(cell.x, cell.y);
         }
     }
 
@@ -130,15 +160,18 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             return;
         }
 
-        if (food.isAt(head)) {
+        if (normalFood.isAt(head)) {
             snake.grow();
-            food.applyEffect(this);
-            spawnFood();
-        } else if (food instanceof SpecialFood) {
-            SpecialFood special = (SpecialFood) food;
-            if (special.isExpired(System.currentTimeMillis())) {
-                spawnFood();
-            }
+            normalFood.applyEffect(this);
+            normalFood = createNormalFood();
+        }
+
+        if (specialFood.isAt(head)) {
+            snake.grow();
+            specialFood.applyEffect(this);
+            specialFood = createSpecialFood();
+        } else if (specialFood.isExpired(System.currentTimeMillis())) {
+            specialFood = createSpecialFood();
         }
     }
 
@@ -197,7 +230,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             drawLegend(g);
         } else {
             ArrayList<IDrawable> things = new ArrayList<>();
-            things.add(food);
+            things.add(normalFood);
+            things.add(specialFood);
             things.add(snake);
             for (IDrawable thing : things) {
                 thing.draw(g);
@@ -234,6 +268,14 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         }
 
         long now = System.currentTimeMillis();
+
+        // Special food timer
+        g.setColor(specialFood.getColor());
+        g.fillOval(110, 13, 14, 14);
+        g.setColor(Color.WHITE);
+        g.drawString("gone in " + specialFood.getTimeLeft(now) / 1000 + "s", 130, 26);
+
+        // Effects
         if (speedBoostActive) {
             g.setColor(Color.CYAN);
             g.drawString("FAST " + ((speedBoostEndTime - now) / 1000 + 1) + "s", 225, 26);
