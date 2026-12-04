@@ -24,6 +24,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     private static final int FAST_DELAY = 60;      // twice as fast
     private static final long SPEED_TIME = 2000;   // 2 seconds
     private static final long EFFECT_TIME = 5000;  // 5 seconds
+    private static final int SAFE_DISTANCE = 2;    // 2 cells
 
     private Snake snake;
     private Food normalFood;
@@ -125,6 +126,13 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         }
     }
 
+    private boolean isSnakeNear(Food food) {
+        Point head = snake.getHead();
+        int distanceX = Math.abs(head.x - food.getX());
+        int distanceY = Math.abs(head.y - food.getY());
+        return distanceX <= SAFE_DISTANCE && distanceY <= SAFE_DISTANCE;
+    }
+
     public void addStone(int x, int y) {
         stones.add(new Stone(x, y));
     }
@@ -185,7 +193,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             snake.grow();
             specialFood.applyEffect(this);
             specialFood = createSpecialFood();
-        } else if (specialFood.isExpired(System.currentTimeMillis())) {
+        } else if (specialFood.isExpired(System.currentTimeMillis()) && !isSnakeNear(specialFood)) {
             // Becomes a stone
             addStone(specialFood.getX(), specialFood.getY());
             specialFood = createSpecialFood();
