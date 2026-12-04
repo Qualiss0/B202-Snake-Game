@@ -28,6 +28,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     private Snake snake;
     private Food normalFood;
     private SpecialFood specialFood;
+    private ArrayList<Stone> stones = new ArrayList<>();
     private Timer timer;
     private Random random = new Random();
     private HighScoreManager highScoreManager = new HighScoreManager("highscore.txt");
@@ -55,6 +56,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
 
     private void resetGame() {
         snake = new Snake(COLUMNS / 2, ROWS / 2);
+        stones.clear();
         score = 0;
         specialCount = 0;
         gameOver = false;
@@ -83,7 +85,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     }
 
     private boolean isFree(int x, int y) {
-        if (snake.isOn(x, y)) {
+        if (snake.isOn(x, y) || isStoneAt(x, y)) {
             return false;
         }
         if (normalFood != null && normalFood.isAt(x, y)) {
@@ -123,6 +125,19 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         }
     }
 
+    public void addStone(int x, int y) {
+        stones.add(new Stone(x, y));
+    }
+
+    public boolean isStoneAt(int x, int y) {
+        for (Stone stone : stones) {
+            if (stone.isAt(x, y)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void addScore(int points) {
         if (doubleScoreActive) {
             points = points * 2;
@@ -155,7 +170,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         snake.move();
 
         Point head = snake.getHead();
-        if (snake.isOutside(COLUMNS, ROWS) || snake.hitsItself()) {
+        if (snake.isOutside(COLUMNS, ROWS) || snake.hitsItself() || isStoneAt(head.x, head.y)) {
             endGame();
             return;
         }
@@ -171,6 +186,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             specialFood.applyEffect(this);
             specialFood = createSpecialFood();
         } else if (specialFood.isExpired(System.currentTimeMillis())) {
+            // Becomes a stone
+            addStone(specialFood.getX(), specialFood.getY());
             specialFood = createSpecialFood();
         }
     }
@@ -230,6 +247,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             drawLegend(g);
         } else {
             ArrayList<IDrawable> things = new ArrayList<>();
+            things.addAll(stones);
             things.add(normalFood);
             things.add(specialFood);
             things.add(snake);
@@ -269,11 +287,11 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
 
         long now = System.currentTimeMillis();
 
-        // Special food timer
+        // Stone timer
         g.setColor(specialFood.getColor());
         g.fillOval(110, 13, 14, 14);
         g.setColor(Color.WHITE);
-        g.drawString("gone in " + specialFood.getTimeLeft(now) / 1000 + "s", 130, 26);
+        g.drawString("stone in " + specialFood.getTimeLeft(now) / 1000 + "s", 130, 26);
 
         // Effects
         if (speedBoostActive) {
@@ -306,7 +324,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         g.drawString("Cyan: +1 point, 2x speed for 2 seconds", 100, 425);
         g.setColor(Color.YELLOW);
         g.drawString("Yellow: +1 point, 2x points for 5 seconds", 100, 450);
+        g.setColor(Color.GRAY);
+        g.drawString("A special food not eaten in 5 seconds becomes a stone!", 100, 475);
         g.setColor(Color.WHITE);
-        g.drawString("Arrow keys: move", 100, 485);
+        g.drawString("Arrow keys: move", 100, 510);
     }
 }
