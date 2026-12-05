@@ -44,6 +44,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     private long speedBoostEndTime;
     private boolean doubleScoreActive = false;
     private long doubleScoreEndTime;
+    private boolean stoneEaterActive = false;
+    private long stoneEaterEndTime;
 
     public GamePanel() {
         setPreferredSize(new Dimension(COLUMNS * CELL_SIZE, ROWS * CELL_SIZE + BAR_HEIGHT));
@@ -63,6 +65,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         gameOver = false;
         speedBoostActive = false;
         doubleScoreActive = false;
+        stoneEaterActive = false;
+        Stone.edible = false;
         timer.setDelay(NORMAL_DELAY);
 
         normalFood = null;
@@ -113,16 +117,18 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         return new NormalFood(cell.x, cell.y);
     }
 
-    // Speed -> x2
+    // Speed -> x2 -> Stone eater
     private SpecialFood createSpecialFood() {
         Point cell = randomFreeCell();
-        int type = specialCount % 2;
+        int type = specialCount % 3;
         specialCount++;
 
         if (type == 0) {
             return new SpeedFood(cell.x, cell.y);
-        } else {
+        } else if (type == 1) {
             return new DoubleScoreFood(cell.x, cell.y);
+        } else {
+            return new StoneEaterFood(cell.x, cell.y);
         }
     }
 
@@ -146,6 +152,15 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         return false;
     }
 
+    private void removeStoneAt(int x, int y) {
+        for (int i = 0; i < stones.size(); i++) {
+            if (stones.get(i).isAt(x, y)) {
+                stones.remove(i);
+                return;
+            }
+        }
+    }
+
     public void addScore(int points) {
         if (doubleScoreActive) {
             points = points * 2;
@@ -164,6 +179,12 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         doubleScoreEndTime = System.currentTimeMillis() + EFFECT_TIME;
     }
 
+    public void activateStoneEater() {
+        stoneEaterActive = true;
+        stoneEaterEndTime = System.currentTimeMillis() + EFFECT_TIME;
+        Stone.edible = true;
+    }
+
     @Override
     public void actionPerformed(ActionEvent e) {
         updateGame();
@@ -178,9 +199,20 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         snake.move();
 
         Point head = snake.getHead();
-        if (snake.isOutside(COLUMNS, ROWS) || snake.hitsItself() || isStoneAt(head.x, head.y)) {
+        if (snake.isOutside(COLUMNS, ROWS) || snake.hitsItself()) {
             endGame();
             return;
+        }
+
+        if (isStoneAt(head.x, head.y)) {
+            if (stoneEaterActive) {
+                removeStoneAt(head.x, head.y); // eat the stone
+                snake.grow();
+                addScore(1);
+            } else {
+                endGame();
+                return;
+            }
         }
 
         if (normalFood.isAt(head)) {
@@ -208,6 +240,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         }
         if (doubleScoreActive && now >= doubleScoreEndTime) {
             doubleScoreActive = false;
+        }
+        if (stoneEaterActive && now >= stoneEaterEndTime) {
+            stoneEaterActive = false;
+            Stone.edible = false;
         }
     }
 
@@ -310,6 +346,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             g.setColor(Color.YELLOW);
             g.drawString("x2 " + ((doubleScoreEndTime - now) / 1000 + 1) + "s", 300, 26);
         }
+        if (stoneEaterActive) {
+            g.setColor(new Color(170, 80, 255));
+            g.drawString("STONE EATER " + ((stoneEaterEndTime - now) / 1000 + 1) + "s", 355, 26);
+        }
     }
 
     private void drawMessage(Graphics g, String title, int titleX, String text, int textX) {
@@ -332,9 +372,11 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         g.drawString("Cyan: +1 point, 2x speed for 2 seconds", 100, 425);
         g.setColor(Color.YELLOW);
         g.drawString("Yellow: +1 point, 2x points for 5 seconds", 100, 450);
+        g.setColor(new Color(170, 80, 255));
+        g.drawString("Purple: +1 point, eat stones for 5 seconds", 100, 475);
         g.setColor(Color.GRAY);
-        g.drawString("A special food not eaten in 5 seconds becomes a stone!", 100, 475);
+        g.drawString("A special food not eaten in 5 seconds becomes a stone!", 100, 500);
         g.setColor(Color.WHITE);
-        g.drawString("Arrow keys: move", 100, 510);
+        g.drawString("Arrow keys: move", 100, 535);
     }
 }
