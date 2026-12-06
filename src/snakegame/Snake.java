@@ -9,6 +9,8 @@ public class Snake implements IDrawable {
     private ArrayList<Point> body = new ArrayList<>();
     private int dx;
     private int dy;
+    private int lastDx;
+    private int lastDy;
     private boolean growNextMove = false;
 
     public Snake(int startX, int startY, int length) {
@@ -20,6 +22,8 @@ public class Snake implements IDrawable {
         }
         dx = 1;
         dy = 0;
+        lastDx = 1;
+        lastDy = 0;
     }
 
     public Snake(int startX, int startY) {
@@ -30,6 +34,8 @@ public class Snake implements IDrawable {
         Point head = body.get(0);
         Point newHead = new Point(head.x + dx, head.y + dy);
         body.add(0, newHead);
+        lastDx = dx;
+        lastDy = dy;
 
         if (growNextMove) {
             growNextMove = false; // keep the tail
@@ -44,7 +50,7 @@ public class Snake implements IDrawable {
 
     // No turning back
     public void changeDirection(int newDx, int newDy) {
-        if (newDx == -dx && newDy == -dy) {
+        if (newDx == -lastDx && newDy == -lastDy) {
             return;
         }
         dx = newDx;
