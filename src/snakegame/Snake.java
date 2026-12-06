@@ -6,12 +6,15 @@ import java.awt.Point;
 import java.util.ArrayList;
 
 public class Snake implements IDrawable {
+    public static final Color HEAD_COLOR = new Color(60, 220, 110); // green
+
     private ArrayList<Point> body = new ArrayList<>();
     private int dx;
     private int dy;
     private int lastDx;
     private int lastDy;
     private boolean growNextMove = false;
+    private Color headColor = HEAD_COLOR;
 
     public Snake(int startX, int startY, int length) {
         if (length < 1) {
@@ -87,7 +90,7 @@ public class Snake implements IDrawable {
         for (int i = 0; i < body.size(); i++) {
             Point part = body.get(i);
             if (i == 0) {
-                g.setColor(new Color(60, 220, 110)); // head
+                g.setColor(headColor); // head
             } else {
                 g.setColor(new Color(30, 150, 75));  // body
             }
@@ -97,5 +100,9 @@ public class Snake implements IDrawable {
 
     public Point getHead() {
         return body.get(0);
+    }
+
+    public void setHeadColor(Color headColor) {
+        this.headColor = headColor;
     }
 }
