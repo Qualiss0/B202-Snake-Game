@@ -245,6 +245,17 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             stoneEaterActive = false;
             Stone.edible = false;
         }
+
+        // Head color
+        if (stoneEaterActive) {
+            snake.setHeadColor(new Color(170, 80, 255));
+        } else if (doubleScoreActive) {
+            snake.setHeadColor(Color.YELLOW);
+        } else if (speedBoostActive) {
+            snake.setHeadColor(Color.CYAN);
+        } else {
+            snake.setHeadColor(Snake.HEAD_COLOR);
+        }
     }
 
     @Override
