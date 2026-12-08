@@ -27,6 +27,11 @@ public abstract class GameObject implements IDrawable {
         return y * GamePanel.CELL_SIZE;
     }
 
+    public void setPosition(int x, int y) {
+        this.x = x;
+        this.y = y;
+    }
+
     public int getX() {
         return x;
     }
