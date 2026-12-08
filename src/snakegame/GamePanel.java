@@ -29,6 +29,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     private Snake snake;
     private Food normalFood;
     private SpecialFood specialFood;
+    private Mouse mouse;
     private ArrayList<Stone> stones = new ArrayList<>();
     private Timer timer;
     private Random random = new Random();
@@ -69,6 +70,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         Stone.edible = false;
         timer.setDelay(NORMAL_DELAY);
 
+        mouse = null;
         normalFood = null;
         specialFood = null;
         normalFood = createNormalFood();
@@ -97,6 +99,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             return false;
         }
         if (specialFood != null && specialFood.isAt(x, y)) {
+            return false;
+        }
+        if (mouse != null && mouse.isAt(x, y)) {
             return false;
         }
         return true;
@@ -137,6 +142,40 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         int distanceX = Math.abs(head.x - food.getX());
         int distanceY = Math.abs(head.y - food.getY());
         return distanceX <= SAFE_DISTANCE && distanceY <= SAFE_DISTANCE;
+    }
+
+    private void updateMouse(Point head) {
+        if (mouse == null) {
+            if (random.nextInt(67) == 0) { // about every 8 seconds
+                Point cell = randomFreeCell();
+                mouse = new Mouse(cell.x, cell.y);
+            }
+        } else if (mouse.isAt(head)) {
+            snake.grow();
+            mouse.applyEffect(this);
+            mouse = null;
+        } else if (random.nextInt(3) == 0) {
+            moveMouse();
+        }
+    }
+
+    // One step in a random direction
+    private void moveMouse() {
+        int newX = mouse.getX();
+        int newY = mouse.getY();
+        int direction = random.nextInt(4);
+        if (direction == 0) {
+            newX++;
+        } else if (direction == 1) {
+            newX--;
+        } else if (direction == 2) {
+            newY++;
+        } else {
+            newY--;
+        }
+        if (newX >= 0 && newX < COLUMNS && newY >= 0 && newY < ROWS && isFree(newX, newY)) {
+            mouse.setPosition(newX, newY);
+        }
     }
 
     public void addStone(int x, int y) {
@@ -230,6 +269,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             addStone(specialFood.getX(), specialFood.getY());
             specialFood = createSpecialFood();
         }
+
+        updateMouse(head);
     }
 
     private void checkEffects() {
@@ -305,6 +346,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             things.addAll(stones);
             things.add(normalFood);
             things.add(specialFood);
+            if (mouse != null) {
+                things.add(mouse);
+            }
             things.add(snake);
             for (IDrawable thing : things) {
                 thing.draw(g);
@@ -385,9 +429,11 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         g.drawString("Yellow: +1 point, 2x points for 5 seconds", 100, 450);
         g.setColor(new Color(170, 80, 255));
         g.drawString("Purple: +1 point, eat stones for 5 seconds", 100, 475);
-        g.setColor(Color.GRAY);
-        g.drawString("A special food not eaten in 5 seconds becomes a stone!", 100, 500);
         g.setColor(Color.WHITE);
-        g.drawString("Arrow keys: move", 100, 535);
+        g.drawString("Mouse: +3 points, catch it!", 100, 500);
+        g.setColor(Color.GRAY);
+        g.drawString("A special food not eaten in 5 seconds becomes a stone!", 100, 525);
+        g.setColor(Color.WHITE);
+        g.drawString("Arrow keys: move", 100, 560);
     }
 }
